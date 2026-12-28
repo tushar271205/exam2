@@ -1,0 +1,112 @@
+STEP 1: Create a folder
+mkdir Q5_MySQL
+cd Q5_MySQL
+
+STEP 2: Create three files
+main.py
+Dockerfile
+compose.yaml (Provided by faculty)
+
+STEP 3: Check database credentials in compose.yaml
+
+Practice credentials:
+host = mysql-db
+user = studentuser
+password = student123
+database = studentdb
+
+STEP 4: Write main.py and Dockerfile and save.
+
+STEP 5: Build and start containers
+docker compose up --build -d
+
+STEP 6: Check running containers
+docker compose ps
+
+STEP 7: Check errors if required
+docker compose logs student-api
+docker compose logs mysql-db
+
+STEP 8: Open Swagger
+http://localhost:8000/docs
+
+STEP 9: Insert first record
+
+POST /students → Try it out
+
+{
+  "name": "Zeel",
+  "course": "MSC",
+  "age": 21
+}
+
+Click Execute.
+
+STEP 10: Insert second record
+
+POST /students → Try it out
+
+{
+  "name": "Meet",
+  "course": "BSC",
+  "age": 22
+}
+
+Click Execute.
+
+STEP 11: Display all records
+
+GET /students → Try it out → Execute
+
+STEP 12: Remove containers and network
+docker compose down
+
+STEP 13: Verify database volume
+docker volume ls
+
+STEP 14: Recreate containers
+docker compose up -d
+
+STEP 15: Check running containers
+docker compose ps
+
+STEP 16: Verify previous records in Swagger
+http://localhost:8000/docs
+
+GET /students → Try it out → Execute
+
+STEP 17: Open MySQL terminal
+docker compose exec mysql-db mysql -u studentuser -p
+
+STEP 18: Enter password
+student123
+
+STEP 19: Display databases
+SHOW DATABASES;
+
+STEP 20: Select database
+USE studentdb;
+
+STEP 21: Display tables
+SHOW TABLES;
+
+STEP 22: Display student records
+SELECT * FROM students;
+
+Expected Output:
+1   Zeel     MSC   21
+2   Meet   BSC   22
+
+STEP 23: Exit MySQL
+exit;
+
+STEP 24: Stop services after demonstration
+docker compose down
+
+IMPORTANT:
+Do not execute docker compose down -v
+because it removes the database volume.
+
+RESULT:
+Previously inserted student records remain available
+after deleting and recreating the containers.

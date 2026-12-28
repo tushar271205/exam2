@@ -1,0 +1,60 @@
+STEP 1: Create a folder
+mkdir Q3_Volume
+cd Q3_Volume
+
+STEP 2: Create two files
+main.py
+Dockerfile
+
+STEP 3: Write code in both files and save.
+
+STEP 4: Build Docker image
+docker build -t volume-app .
+
+STEP 5: Verify image
+docker images
+
+STEP 6: Create and run first container
+docker run -it --name old_container -v "${PWD}/data:/app/data" volume-app
+
+STEP 7: Enter data
+Zeel
+Meet
+exit
+
+STEP 8: Check stored data
+Get-Content .\data\user_data.txt
+
+OR
+
+Open VS Code → data → user_data.txt
+
+STEP 9: Check all containers
+docker ps -a
+
+STEP 10: Delete first container
+docker rm old_container
+
+STEP 11: Create second container using same folder
+docker run -it --name new_container -v "${PWD}/data:/app/data" volume-app
+
+STEP 12: Enter additional data
+Krupesh
+Jeet
+exit
+
+STEP 13: Verify data persistence
+Get-Content .\data\user_data.txt
+
+Expected Output:
+Zeel
+Meet
+Krupesh
+Jeet
+
+STEP 14: Remove second container (optional)
+docker rm new_container
+
+RESULT:
+Previously stored data remains available even after
+deleting and recreating the container.

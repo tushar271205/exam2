@@ -1,0 +1,50 @@
+STEP 1: Create a folder
+mkdir Q2_Student
+cd Q2_Student
+
+STEP 2: Copy the faculty-provided main.py file.
+
+STEP 3: Create Dockerfile and write code.
+
+STEP 4: Stop previous container if port 8080 is occupied
+docker stop hello-container
+
+STEP 5: Build Docker image
+docker build -t student-api .
+
+STEP 6: Verify image
+docker images
+
+STEP 7: Run container
+docker run -it --name student-container -p 8080:8000 student-api
+
+STEP 8: Open Swagger
+http://localhost:8080/docs
+
+STEP 9: Test all endpoints
+
+GET /
+Try it out → Execute
+
+GET /student
+Try it out → Execute
+
+GET /percentage/{marks}/{total}
+Try it out
+marks = 450
+total = 500
+Execute
+
+STEP 10: Check output directly in browser
+http://localhost:8080/
+http://localhost:8080/student
+http://localhost:8080/percentage/450/500
+
+STEP 11: Stop container
+Ctrl + C
+
+STEP 12: Check all containers
+docker ps -a
+
+STEP 13: Remove stopped container (if required)
+docker rm student-container

@@ -1,0 +1,75 @@
+STEP 1: Create a folder
+mkdir Q4_Volume
+cd Q4_Volume
+
+STEP 2: Create two files
+main.py
+Dockerfile
+
+STEP 3: Write code in both files and save.
+
+STEP 4: Create Docker volume
+docker volume create mydata
+
+STEP 5: Verify volume
+docker volume ls
+
+STEP 6: Build Docker image
+docker build -t volume-app .
+
+STEP 7: Verify image
+docker images
+
+STEP 8: Create first container
+docker run -it --name old-container -v mydata:/app/data volume-app
+
+STEP 9: Enter data
+Zeel
+Meet
+exit
+
+STEP 10: Check all containers
+docker ps -a
+
+STEP 11: Delete first container
+docker rm old-container
+
+STEP 12: Verify volume still exists
+docker volume ls
+
+STEP 13: Create second container using same volume
+docker run -it --name new-volume-container -v mydata:/app/data volume-app
+
+STEP 14: Verify previous data automatically
+
+Expected Output:
+Previously Stored Data:
+Zeel
+Meet
+
+STEP 15: Enter additional data
+Krupesh
+Jeet
+exit
+
+STEP 16: Restart existing container
+docker start -ai new-volume-container
+
+Expected Output:
+Previously Stored Data:
+Zeel
+Meet
+Krupesh
+Jeet
+
+Type exit
+
+STEP 17: Verify data directly (optional)
+docker run --rm -v mydata:/app/data volume-app cat /app/data/user_data.txt
+
+STEP 18: Inspect volume (optional)
+docker volume inspect mydata
+
+RESULT:
+Data remains available after deleting the container
+because it is stored in a named Docker volume.
