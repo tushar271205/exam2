@@ -1,0 +1,26 @@
+import os
+
+FILE_PATH = "/app/data/user_data.txt"
+
+print("===== Docker Volume Practical =====")
+
+# Display previously stored data
+if os.path.exists(FILE_PATH):
+
+    with open(FILE_PATH, "r") as file:
+
+        print("\nPreviously Stored Data:")
+        print(file.read())
+
+while True:
+
+    user_input = input("Enter something (or type exit): ")
+
+    if user_input.lower() == "exit":
+        print("Program terminated!")
+        break
+
+    with open(FILE_PATH, "a") as file:
+        file.write(user_input + "\n")
+
+    print("Data saved successfully!")
