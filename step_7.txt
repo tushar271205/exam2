@@ -1,0 +1,45 @@
+STEP 1: Create a folder and navigate into it
+mkdir C:\CloudPractical7
+cd C:\CloudPractical7
+
+STEP 2: Place the two files in the folder (rename main 7.py to main.py)
+Dockerfile
+main.py
+
+STEP 3: Create a custom Docker network
+docker network create college-net
+
+STEP 4: Verify the network is created
+docker network ls
+
+STEP 5: Start the MySQL container on the custom network
+docker run -d --name college-db --network college-net -e MYSQL_ROOT_PASSWORD=root123 -e MYSQL_DATABASE=college mysql:8.0
+
+STEP 6: Check running containers (wait ~15-20 seconds for MySQL to initialize)
+docker ps
+
+STEP 7: Verify MySQL is ready
+docker logs college-db
+
+STEP 8: Build the Python application image
+docker build -t python-db-app .
+
+STEP 9: Run the Python container on the same network
+docker run --rm --network college-net python-db-app
+
+Expected Output:
+Successfully connected to MySQL!
+Database: college
+
+STEP 10: Inspect the Docker network to see connected containers
+docker network inspect college-net
+
+STEP 11: Stop and remove the MySQL container after demonstration
+docker stop college-db
+docker rm college-db
+
+STEP 12: Remove the custom Docker network
+docker network rm college-net
+
+RESULT:
+The Python application container successfully communicates with the MySQL container using the container name (college-db) over a custom Docker bridge network.
