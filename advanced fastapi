@@ -1,0 +1,208 @@
+import json
+import math
+import os
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI(title="Student Result Management API")
+
+FILE_NAME = "student_result.json"   # keep it in the same folder as main.py
+MAX_TOTAL = 1000
+
+
+# ---------- JSON file handling (works with BOTH JSON styles) ----------
+# Style 1: [ {...}, {...} ]
+# Style 2: { "students": [ {...}, {...} ] }
+def read_file():
+    if not os.path.exists(FILE_NAME):
+        return []
+    with open(FILE_NAME, "r") as f:
+        return json.load(f)
+
+
+def load_data():
+    data = read_file()
+    if isinstance(data, dict):
+        return list(data.values())[0]
+    return data
+
+
+def save_data(students):
+    data = read_file()
+    if isinstance(data, dict):
+        key = list(data.keys())[0]
+        data[key] = students
+    else:
+        data = students
+    with open(FILE_NAME, "w") as f:
+        json.dump(data, f, indent=4)
+
+
+# ---------- Models ----------
+class Student(BaseModel):
+    id: int
+    name: Optional[str] = None      # Optional, so that missing name gives 400
+    subject: Optional[str] = None   # works like category / department / genre
+    marks: float
+    total_marks: float
+
+
+class AddMarks(BaseModel):
+    extra_marks: float
+
+
+# ---------- Common functions ----------
+def validate(s: Student):
+    if s.name is None or s.name.strip() == "" or s.name.strip().isdigit():
+        raise HTTPException(400, "Name is missing or invalid")
+    if s.subject is None or s.subject.strip() == "":
+        raise HTTPException(400, "Subject cannot be empty")
+    if s.total_marks <= 0 or s.total_marks > MAX_TOTAL:
+        raise HTTPException(400, "Total marks must be between 1 and 1000")
+    if s.marks < 0 or s.marks > s.total_marks:
+        raise HTTPException(422, "Marks cannot be negative or more than total marks")
+
+
+def find_student(students, student_id):
+    for s in students:
+        if s["id"] == student_id:
+            return s
+    raise HTTPException(404, "Student ID not found")
+
+
+def percentage(s):
+    return round(s["marks"] / s["total_marks"] * 100, 2)
+
+
+def to_number(value):
+    try:
+        number = float(value)
+    except ValueError:
+        raise HTTPException(400, "Please enter a valid number")
+    if not math.isfinite(number):
+        raise HTTPException(400, "Please enter a valid number")
+    return number
+
+
+# ---------- POST : create ----------
+@app.post("/students", status_code=201)
+def add_student(student: Student):
+    students = load_data()
+    validate(student)
+    for s in students:
+        if s["id"] == student.id:
+            raise HTTPException(409, "Student ID already exists")
+    students.append(student.dict())
+    save_data(students)
+    return {"message": "Student added", "data": student}
+
+
+# ---------- GET : read ----------
+@app.get("/students")
+def get_all():
+    return load_data()
+
+
+# Condition based filter (marks > 70%)
+@app.get("/students/passed")
+def above_70():
+    result = [s for s in load_data() if percentage(s) > 70]
+    if not result:
+        raise HTTPException(404, "No student has more than 70%")
+    return result
+
+
+# Calculation for every record
+@app.get("/students/percentage")
+def all_percentage():
+    return [{**s, "percentage": percentage(s)} for s in load_data()]
+
+
+# Sorting in descending order
+@app.get("/students/sorted")
+def sorted_students():
+    return sorted(load_data(), key=percentage, reverse=True)
+
+
+# Total per group
+@app.get("/students/total-by-subject")
+def total_by_subject():
+    totals = {}
+    for s in load_data():
+        subject = s.get("subject", "Unknown")
+        totals[subject] = totals.get(subject, 0) + s["marks"]
+    return totals
+
+
+# Filter by category
+@app.get("/students/subject/{subject}")
+def by_subject(subject: str):
+    if subject.strip() == "":
+        raise HTTPException(400, "Subject cannot be empty")
+    result = [s for s in load_data()
+              if s.get("subject", "").lower() == subject.lower()]
+    if not result:
+        raise HTTPException(404, "No students found for this subject")
+    return result
+
+
+# Minimum - maximum range filter (str, so that wrong input gives 400)
+@app.get("/students/range")
+def by_range(minimum: str, maximum: str):
+    low = to_number(minimum)
+    high = to_number(maximum)
+    if low > high:
+        raise HTTPException(400, "Minimum cannot be greater than maximum")
+    result = [s for s in load_data() if low <= s["marks"] <= high]
+    if not result:
+        raise HTTPException(404, "No students in this range")
+    return result
+
+
+# Keep this BELOW all other /students/... GET routes
+@app.get("/students/{student_id}")
+def get_one(student_id: int):
+    return find_student(load_data(), student_id)
+
+
+# ---------- PUT : update complete record ----------
+@app.put("/students/{student_id}")
+def update_student(student_id: int, student: Student):
+    students = load_data()
+    record = find_student(students, student_id)
+    validate(student)
+    record.update(student.dict())
+    record["id"] = student_id       # ID must not change
+    save_data(students)
+    return {"message": "Student updated", "data": record}
+
+
+# ---------- PATCH : update one field (like deposit / new stock) ----------
+@app.patch("/students/{student_id}/marks")
+def add_marks(student_id: int, body: AddMarks):
+    students = load_data()
+    record = find_student(students, student_id)
+    if body.extra_marks <= 0:
+        raise HTTPException(422, "Extra marks must be greater than zero")
+    if record["marks"] >= record["total_marks"]:
+        raise HTTPException(409, "Student already has full marks")
+    if record["marks"] + body.extra_marks > record["total_marks"]:
+        raise HTTPException(422, "Marks cannot exceed total marks")
+    record["marks"] += body.extra_marks
+    save_data(students)
+    return {"message": "Marks updated", "data": record}
+
+
+# ---------- DELETE ----------
+@app.delete("/students/{student_id}")
+def delete_student(student_id: int, name: Optional[str] = None):
+    students = load_data()
+    record = find_student(students, student_id)
+    # name is optional: used when question says "delete using ID and name"
+    if name and record["name"].lower() != name.lower():
+        raise HTTPException(404, "ID and name do not match")
+    students.remove(record)
+    save_data(students)
+    return {"message": "Student deleted"}
