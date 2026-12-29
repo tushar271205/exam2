@@ -1,0 +1,77 @@
+================================================================
+PRACTICAL 4.2: DEPLOY API ON UBUNTU DOCKER CONTAINER + NGROK
+================================================================
+
+[STEP 0: PREPARE FILES]
+Put all 4 files inside a folder named "DD" and ensure exact names:
+- main.py           (rename from maindd.py if needed)
+- iris_ui.py        (rename from iris_uidd.py if needed)
+- requirements.txt  (rename from requirementsdd.txt if needed)
+- iris_model.pkl
+
+----------------------------------------------------------------
+[STEP 1: START UBUNTU CONTAINER (PowerShell / Docker Terminal)]
+----------------------------------------------------------------
+1. Open PowerShell and navigate to your DD folder:
+   cd "DD"
+
+2. Pull Ubuntu 24.04 image:
+   docker pull ubuntu:24.04
+
+3. Run Ubuntu container with ports 8000, 8501 & mount current folder:
+   docker run -it --name iris-server -p 8000:8000 -p 8501:8501 --mount "type=bind,source=$($PWD.Path),target=/app" ubuntu:24.04 bash
+
+----------------------------------------------------------------
+[STEP 2: SETUP PYTHON & RUN APPS (Inside Ubuntu Container)]
+----------------------------------------------------------------
+4. Update packages:
+   apt update
+
+5. Install Python, pip, and venv (if asked for timezone/region, press 1 then Enter):
+   apt install -y python3 python3-pip python3-venv
+
+6. Create and activate virtual environment:
+   python3 -m venv /opt/venv
+   source /opt/venv/bin/activate
+
+7. Install dependencies:
+   pip install -r /app/requirements.txt
+
+8. Verify files and go to /app:
+   ls -l /app
+   cd /app
+
+9. Start FastAPI backend in background & check logs:
+   uvicorn main:app --host 0.0.0.0 --port 8000 > /tmp/fastapi.log 2>&1 &
+   cat /tmp/fastapi.log
+
+10. Start Streamlit UI:
+    streamlit run iris_ui.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+
+----------------------------------------------------------------
+[STEP 3: TEST USING IPv4 (Windows CMD & Browser/Postman)]
+----------------------------------------------------------------
+11. Open a new Windows CMD and get your IPv4 address:
+    ipconfig
+
+12. Test in Browser or Postman (replace <IPv4> with your address):
+    - API Home : http://<IPv4>:8000
+    - API Docs : http://<IPv4>:8000/docs
+    - UI App   : http://<IPv4>:8501
+
+----------------------------------------------------------------
+[STEP 4: DEPLOY PUBLICLY WITH NGROK (Windows CMD)]
+----------------------------------------------------------------
+13. Login at https://ngrok.com/ -> Go to "Your Authtoken" -> Copy token.
+
+14. Install ngrok (skip if already installed):
+    winget install ngrok -s msstore
+
+15. Add your authtoken:
+    ngrok config add-authtoken YOUR_AUTHTOKEN
+
+16. Start tunnel (use 8000 for API or 8501 for Streamlit UI):
+    ngrok http 8000
+    (OR for UI: ngrok http 8501)
+
+17. Copy the "Forwarding" URL (https://....ngrok-free.dev) and open it in any browser or Postman.
